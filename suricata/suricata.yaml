@@ -1,0 +1,49 @@
+# Snippet for Suricata eve-log output and lab local signatures.
+# Merge into /etc/suricata/suricata.yaml (or a drop-in under
+# /etc/suricata/include/) and restart Suricata. The Wazuh agent on this
+# host should then tail eve.json using wazuh/ossec-agent-ubuntu.conf.
+
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      community-id: true
+      types:
+        - alert
+        - http
+        - dns
+        - tls
+        - ssh
+        - ftp
+        - rdp
+        - anomaly
+        - flow
+
+# Point Suricata at the lab local signatures in addition to the default set.
+# Adjust default-rule-path to the rules directory on the sensor.
+default-rule-path: /var/lib/suricata/rules
+rule-files:
+  - suricata.rules
+  - local.rules
+
+# --- Capture mode ---
+# IDS (passive): run with AF_PACKET, for example:
+#   suricata -c /etc/suricata/suricata.yaml -i eth0
+# af-packet:
+#   - interface: eth0
+#     cluster-id: 99
+#     cluster-type: cluster_flow
+#     defrag: yes
+#
+# IPS (inline): run with NFQUEUE and send forwarded or incoming traffic
+# to the queue, for example:
+#   iptables -I FORWARD -j NFQUEUE --queue-num 0
+#   # or nftables: meta nfproto ipv4 redirect to queue 0
+#   suricata -c /etc/suricata/suricata.yaml -q 0
+# nfq:
+#   mode: accept
+#   repeat-mark: 1
+#   repeat-mask: 1
+# In IPS mode, signatures that should block use drop or reject instead of
+# alert. eve.json still records the event for Wazuh correlation.
